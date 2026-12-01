@@ -1,0 +1,18 @@
+//
+//  SheetsConfig.swift
+//  Kira
+//
+//  Copy this file to Kira/Core/SheetsConfig.swift and fill in the spreadsheet ID.
+//  The real file is git-ignored. Also save your Google service account key as
+//  Kira/service-account.json (git-ignored too).
+//
+
+import Foundation
+
+enum SheetsConfig {
+    static let spreadsheetID = "PASTE_SPREADSHEET_ID_HERE"
+
+    static var isConfigured: Bool {
+        !spreadsheetID.hasPrefix("PASTE_") && ServiceAccountCredentials.load() != nil
+    }
+}

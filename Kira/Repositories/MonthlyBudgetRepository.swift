@@ -5,56 +5,58 @@
 //  Created by Karyna Budi Sanjaya on 22/10/26.
 //
 
-
-import Supabase
 import Foundation
 
-class MonthlyBudgetRepository {
+struct MonthlyBudgetRepository {
+    private let tab = "monthly_budget"
+    private let client: SheetsClient
+
+    init(client: SheetsClient = .shared) {
+        self.client = client
+    }
+
     func insertMonthlyBudget(_ monthlyBudget: MonthlyBudget) async throws {
-        try await supabase
-            .from("monthly_budget")
-            .insert(monthlyBudget)
-            .execute()
+        try validate(monthlyBudget)
+        if try await getForMonth(monthlyBudget.month) != nil {
+            throw SheetsError.invalid("A budget for this month already exists.")
         }
-    
+        try await client.insert(tab, monthlyBudget)
+    }
+
+    /// Newest month first.
     func getAllMonthlyBudget() async throws -> [MonthlyBudget] {
-        try await supabase
-            .from("monthly_budget")
-            .select()
-            .order("month", ascending: false)
-            .execute()
-            .value
+        let budgets: [MonthlyBudget] = try await client.list(tab)
+        return budgets.sorted { $0.month > $1.month }
     }
-    
+
     func getMonthlyBudget(id: UUID) async throws -> MonthlyBudget {
-        let response: [MonthlyBudget] = try await supabase
-            .from("monthly_budget")
-            .select()
-            .eq("id", value: id)
-            .single()
-            .execute()
-            .value
-            
-        // Safeguard
-        guard let monthlyBudget = response.first else {
-            throw NSError(domain: "Not Found", code: -1)
+        let budgets = try await getAllMonthlyBudget()
+        guard let budget = budgets.first(where: { $0.id == id }) else {
+            throw SheetsError.notFound
         }
-        return monthlyBudget
+        return budget
     }
-    
+
+    /// Returns nil when the month has no budget yet. That is a normal state, not an error.
+    func getForMonth(_ month: Date) async throws -> MonthlyBudget? {
+        let budgets = try await getAllMonthlyBudget()
+        return budgets.first {
+            Calendar.current.isDate($0.month, equalTo: month, toGranularity: .month)
+        }
+    }
+
     func updateMonthlyBudget(_ monthlyBudget: MonthlyBudget) async throws {
-        try await supabase
-            .from("monthly_budget")
-            .update(monthlyBudget)
-            .eq("id", value: monthlyBudget.id)
-            .execute()
+        try validate(monthlyBudget)
+        try await client.update(tab, id: monthlyBudget.id, monthlyBudget)
     }
-    
+
     func deleteMonthlyBudget(id: UUID) async throws {
-        try await supabase
-            .from("monthly_budget")
-            .delete()
-            .eq("id", value: id)
-            .execute()
+        try await client.delete(tab, id: id)
+    }
+
+    private func validate(_ budget: MonthlyBudget) throws {
+        guard budget.total_amount >= 0, budget.needs_amount >= 0, budget.wants_amount >= 0 else {
+            throw SheetsError.invalid("Budget amounts must be zero or more.")
+        }
     }
 }

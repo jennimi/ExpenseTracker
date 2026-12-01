@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MonthlyBudget: Codable {
+struct MonthlyBudget: Codable, Identifiable, Equatable {
     let id: UUID
     let month: Date
     let total_amount: Int

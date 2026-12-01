@@ -7,11 +7,12 @@
 
 import Foundation
 
-struct SaveInstead: Codable {
+struct SaveInstead: Codable, Identifiable, Equatable {
     let id: UUID
     let title: String
     let amount: Int
     let date: Date
     let subcategory_id: UUID
     let created_at: Date
+    let note: String?
 }
