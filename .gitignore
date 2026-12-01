@@ -1,5 +1,6 @@
 # Secrets & Environment
 Kira/Core/SheetsConfig.swift
+Kira/Core/GeminiConfig.swift
 Kira/service-account.json
 *service-account*.json
 .env

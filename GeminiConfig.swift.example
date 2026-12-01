@@ -1,0 +1,17 @@
+//
+//  GeminiConfig.swift
+//  Kira
+//
+//  Copy this file to Kira/Core/GeminiConfig.swift and paste your Gemini API key.
+//  The real file is git-ignored. The key ships inside the app, so keep this app
+//  to yourself, and restrict the key in Google AI Studio.
+//
+
+import Foundation
+
+enum GeminiConfig {
+    static let apiKey = "PASTE_GEMINI_API_KEY_HERE"
+    static let model = "gemini-2.5-flash"
+
+    static var isConfigured: Bool { !apiKey.hasPrefix("PASTE_") && !apiKey.isEmpty }
+}

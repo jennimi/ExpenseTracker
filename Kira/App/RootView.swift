@@ -64,6 +64,9 @@ struct MainTabView: View {
             Tab("Plan", systemImage: "list.bullet.clipboard") {
                 PlanView()
             }
+            Tab("Chat", systemImage: "bubble.left.and.bubble.right") {
+                ChatView()
+            }
             Tab("Insights", systemImage: "chart.pie") {
                 InsightsView()
             }

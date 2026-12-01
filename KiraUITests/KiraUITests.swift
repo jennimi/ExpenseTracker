@@ -127,6 +127,22 @@ final class KiraUITests: XCTestCase {
         screenshot("6 Insights")
     }
 
+    @MainActor
+    func testAskingKiraInTheChatTab() {
+        app.tabBars.buttons["Chat"].tap()
+        let input = app.textFields["chatInput"]
+        XCTAssertTrue(input.waitForExistence(timeout: 10))
+        input.tap()
+        input.typeText("How am I doing?")
+        app.buttons["chatSendButton"].tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["userMessage"].waitForExistence(timeout: 5))
+        let answer = app.descendants(matching: .any)["kiraMessage"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 10), "No answer appeared")
+        XCTAssertTrue(answer.label.contains("Groceries"))
+        screenshot("7 Chat")
+    }
+
     // MARK: - Helpers
 
     /// A row or text whose accessibility label mentions `text` (rows inside buttons merge their texts).

@@ -17,6 +17,8 @@ enum DemoMode {
     /// Points the app at a fresh in-memory sheet. Call before any screen loads data.
     static func start() {
         SheetsClient.shared = FakeSheetsServer(spreadsheetID: "demo-\(UUID().uuidString)").makeClient()
+        // Chat answers come from a stand-in too, so the demo never calls Gemini.
+        GeminiClient.shared = FakeGemini(defaultAnswer: "You're doing fine: about 17% of your budget is used. Groceries is your biggest category.").makeClient()
         isOn = true
     }
 
