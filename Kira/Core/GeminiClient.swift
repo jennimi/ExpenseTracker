@@ -2,8 +2,9 @@
 //  GeminiClient.swift
 //  Kira
 //
-//  Talks to the Gemini API (generateContent). The key goes in a header, not the URL,
-//  so it doesn't end up in logs.
+//  Talks to the Gemini Interactions API. Each request is stateless: the whole conversation
+//  is sent every time with store=false, so Google keeps nothing. The key goes in a header,
+//  not the URL, so it doesn't end up in logs.
 //
 
 import Foundation
@@ -36,7 +37,7 @@ struct GeminiClient {
     /// The client the app uses. Demo mode and tests swap in a stubbed one.
     static var shared = GeminiClient()
 
-    static var baseURL = "https://generativelanguage.googleapis.com/v1beta/models/"
+    static var endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
     var apiKey: String = GeminiConfig.apiKey
     var model: String = GeminiConfig.model
@@ -47,11 +48,20 @@ struct GeminiClient {
     func reply(to messages: [ChatMessage], system: String) async throws -> String {
         guard isConfigured else { throw GeminiError.notConfigured }
 
+        // The API wants a bare model id ("gemini-3.8-flash"), so drop a "models/" prefix.
+        let modelID = model.hasPrefix("models/") ? String(model.dropFirst("models/".count)) : model
         let body: [String: Any] = [
-            "system_instruction": ["parts": [["text": system]]],
-            "contents": messages.map { ["role": $0.role.rawValue, "parts": [["text": $0.text]]] }
+            "model": modelID,
+            "system_instruction": system,
+            "input": messages.map { message in
+                [
+                    "type": message.role == .user ? "user_input" : "model_output",
+                    "content": [["type": "text", "text": message.text]]
+                ] as [String: Any]
+            },
+            "store": false
         ]
-        var request = URLRequest(url: URL(string: "\(Self.baseURL)\(model):generateContent")!)
+        var request = URLRequest(url: URL(string: Self.endpoint)!)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
@@ -62,21 +72,32 @@ struct GeminiClient {
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
 
         if let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
-            let message = (json["error"] as? [String: Any])?["message"] as? String
-            throw GeminiError.server(message ?? "Gemini returned HTTP \(status).")
+            throw GeminiError.server(Self.errorMessage(in: json) ?? "Gemini returned HTTP \(status).")
         }
 
-        let candidate = (json["candidates"] as? [[String: Any]])?.first
-        let parts = (candidate?["content"] as? [String: Any])?["parts"] as? [[String: Any]] ?? []
-        let text = parts.compactMap { $0["text"] as? String }.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        // The reply is the "model_output" step; "thought" steps are skipped.
+        let steps = json["steps"] as? [[String: Any]] ?? []
+        let text = steps
+            .filter { $0["type"] as? String == "model_output" }
+            .flatMap { $0["content"] as? [[String: Any]] ?? [] }
+            .filter { $0["type"] as? String == "text" }
+            .compactMap { $0["text"] as? String }
+            .joined()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
 
         if text.isEmpty {
-            if let reason = (json["promptFeedback"] as? [String: Any])?["blockReason"] as? String
-                ?? candidate?["finishReason"] as? String {
-                throw GeminiError.blocked(reason.lowercased())
+            if let message = Self.errorMessage(in: json) { throw GeminiError.server(message) }
+            if let status = json["status"] as? String, status != "completed" {
+                throw GeminiError.blocked(status.replacingOccurrences(of: "_", with: " "))
             }
             throw GeminiError.emptyReply
         }
         return text
+    }
+
+    /// Google's usual `{"error": {"message": ...}}`, or the Interaction's own `errors` list.
+    private static func errorMessage(in json: [String: Any]) -> String? {
+        if let message = (json["error"] as? [String: Any])?["message"] as? String { return message }
+        return (json["errors"] as? [[String: Any]])?.compactMap { $0["message"] as? String }.first
     }
 }

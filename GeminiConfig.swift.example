@@ -11,7 +11,7 @@ import Foundation
 
 enum GeminiConfig {
     static let apiKey = "PASTE_GEMINI_API_KEY_HERE"
-    static let model = "gemini-2.5-flash"
+    static let model = "gemini-3.8-flash"
 
     static var isConfigured: Bool { !apiKey.hasPrefix("PASTE_") && !apiKey.isEmpty }
 }

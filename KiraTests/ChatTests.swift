@@ -12,9 +12,16 @@ import Testing
 @Suite("Chat")
 struct ChatTests {
 
+    private func steps(of body: [String: Any]) -> [[String: Any]] {
+        body["input"] as? [[String: Any]] ?? []
+    }
+
     private func text(of body: [String: Any], at index: Int) -> String? {
-        let contents = body["contents"] as? [[String: Any]]
-        return ((contents?[index]["parts"] as? [[String: Any]])?.first?["text"]) as? String
+        (steps(of: body)[index]["content"] as? [[String: Any]])?.first?["text"] as? String
+    }
+
+    private func systemPrompt(of body: [String: Any]?) -> String? {
+        body?["system_instruction"] as? String
     }
 
     @Test func clientSendsTheConversationAndReturnsTheReply() async throws {
@@ -28,8 +35,10 @@ struct ChatTests {
 
         #expect(reply == "Hello there")
         let body = try #require(fake.receivedBodies.first)
-        #expect(((body["system_instruction"] as? [String: Any])?["parts"] as? [[String: Any]])?.first?["text"] as? String == "Be kind")
-        #expect((body["contents"] as? [[String: Any]])?.map { $0["role"] as? String } == ["user", "model", "user"])
+        #expect(body["model"] as? String == "fake-model")
+        #expect(body["store"] as? Bool == false)   // nothing is kept on Google's side
+        #expect(systemPrompt(of: body) == "Be kind")
+        #expect(steps(of: body).map { $0["type"] as? String } == ["user_input", "model_output", "user_input"])
         #expect(text(of: body, at: 2) == "How am I doing?")
     }
 
@@ -50,17 +59,32 @@ struct ChatTests {
 
     @Test func clientExplainsABlockedOrEmptyAnswer() async throws {
         let fake = FakeGemini()
-        fake.respond(with: ["promptFeedback": ["blockReason": "SAFETY"]])
+        fake.respond(with: ["status": "failed", "steps": []])
         do {
             _ = try await fake.makeClient().reply(to: [ChatMessage(role: .user, text: "Hi")], system: "")
             Issue.record("Expected an error")
         } catch {
-            #expect(error.localizedDescription.contains("safety"))
+            #expect(error.localizedDescription.contains("failed"))
+        }
+        fake.respond(with: ["status": "failed", "errors": [["code": "x", "message": "Model unavailable"]]])
+        do {
+            _ = try await fake.makeClient().reply(to: [ChatMessage(role: .user, text: "Hi")], system: "")
+            Issue.record("Expected an error")
+        } catch {
+            #expect(error.localizedDescription == "Model unavailable")
         }
         fake.respond(with: [:])
         await #expect(throws: GeminiError.self) {
             try await fake.makeClient().reply(to: [ChatMessage(role: .user, text: "Hi")], system: "")
         }
+    }
+
+    @Test func aModelsPrefixIsDropped() async throws {
+        let fake = FakeGemini()
+        var gemini = fake.makeClient()
+        gemini.model = "models/gemini-3.8-flash"
+        _ = try await gemini.reply(to: [ChatMessage(role: .user, text: "Hi")], system: "")
+        #expect(fake.receivedBodies.first?["model"] as? String == "gemini-3.8-flash")
     }
 
     @Test func anUnconfiguredClientNeverCallsOut() async {
@@ -78,7 +102,7 @@ struct ChatTests {
         chat.draft = "How am I doing?"
         await chat.send()
 
-        let system = try #require(((fake.receivedBodies.first?["system_instruction"] as? [String: Any])?["parts"] as? [[String: Any]])?.first?["text"] as? String)
+        let system = try #require(systemPrompt(of: fake.receivedBodies.first))
         #expect(system.contains("Rp 4.640.000"))      // spendable budget
         #expect(system.contains("Rp 800.000"))        // spent
         #expect(system.contains("Rp 3.840.000"))      // left
@@ -140,9 +164,8 @@ struct ChatTests {
             await chat.send()
         }
         let last = try #require(fake.receivedBodies.last)
-        let contents = try #require(last["contents"] as? [[String: Any]])
-        #expect(contents.count == ChatViewModel.historyLimit)
-        #expect(text(of: last, at: contents.count - 1) == "Question 15")
+        #expect(steps(of: last).count == ChatViewModel.historyLimit)
+        #expect(text(of: last, at: ChatViewModel.historyLimit - 1) == "Question 15")
     }
 
     @Test func clearingStartsOver() async throws {

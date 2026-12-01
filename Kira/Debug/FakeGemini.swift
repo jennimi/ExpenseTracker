@@ -2,7 +2,7 @@
 //  FakeGemini.swift
 //  Kira
 //
-//  A stand-in for the Gemini API, for tests and demo mode. Each client gets its own
+//  A stand-in for the Gemini Interactions API, for tests and demo mode. Each client gets its own
 //  handler, found by the API key it sends, so tests can run in parallel. Debug builds only.
 //
 
@@ -67,7 +67,9 @@ nonisolated final class FakeGemini: @unchecked Sendable {
     }
 
     private static func candidate(_ text: String) -> [String: Any] {
-        ["candidates": [["content": ["role": "model", "parts": [["text": text]]], "finishReason": "STOP"]]]
+        ["id": "fake-interaction", "status": "completed", "object": "interaction",
+         "steps": [["type": "thought", "signature": "x"],
+                   ["type": "model_output", "content": [["type": "text", "text": text]]]]]
     }
 }
 
