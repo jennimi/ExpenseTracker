@@ -57,6 +57,35 @@ class InsightsViewModel {
         saved.reduce(0) { $0 + $1.amount }
     }
 
+    /// One kind's subcategories, biggest first, with shares out of that kind's own spending.
+    func shares(for kind: CategoryKind) -> [CategoryShare] {
+        let items = breakdown.filter { $0.kind == kind }
+        let total = items.reduce(0) { $0 + $1.amount }
+        guard total > 0 else { return [] }
+        return items.map {
+            CategoryShare(id: $0.id, name: $0.name, icon: $0.icon, kind: $0.kind,
+                          amount: $0.amount, share: Double($0.amount) / Double(total))
+        }
+    }
+
+    func spent(_ kind: CategoryKind) -> Int { kind == .need ? needsSpent : wantsSpent }
+
+    /// nil without a budget for the month.
+    func budgeted(_ kind: CategoryKind) -> Int? {
+        guard let budget else { return nil }
+        return kind == .need ? budget.needs_amount : budget.wants_amount
+    }
+
+    /// One plain sentence about the month, from the numbers alone.
+    var headline: String {
+        guard let top = breakdown.first, totalSpent > 0 else { return "Nothing spent yet. A clean slate." }
+        let percent = Int((top.share * 100).rounded())
+        if let used = budgetUsed, used > 1 {
+            return "You went over budget. \(top.name) was the biggest part at \(percent)%."
+        }
+        return "\(top.name) took the biggest bite: \(percent)% of what you spent."
+    }
+
     /// Share of this month's spendable budget used so far; nil without a budget.
     var budgetUsed: Double? {
         guard let budget, budget.total_amount > 0 else { return nil }

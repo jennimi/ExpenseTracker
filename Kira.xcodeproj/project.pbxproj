@@ -24,17 +24,12 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		92F473CB3080A1A100CFFC41 /* Kira.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kira.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A1E00000000000000000001 /* KiraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KiraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A1E00000000000000000002 /* KiraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KiraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		92F473CB3080A1A100CFFC41 /* Kira.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kira.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		92F473CD3080A1A100CFFC41 /* Kira */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Kira;
-			sourceTree = "<group>";
-		};
 		7A1E00000000000000000003 /* KiraTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = KiraTests;
@@ -43,6 +38,11 @@
 		7A1E00000000000000000004 /* KiraUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = KiraUITests;
+			sourceTree = "<group>";
+		};
+		92F473CD3080A1A100CFFC41 /* Kira */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Kira;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -167,9 +167,6 @@
 				LastSwiftUpdateCheck = 2610;
 				LastUpgradeCheck = 2610;
 				TargetAttributes = {
-					92F473CA3080A1A100CFFC41 = {
-						CreatedOnToolsVersion = 26.1.1;
-					};
 					7A1E0000000000000000000B = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 92F473CA3080A1A100CFFC41;
@@ -177,6 +174,9 @@
 					7A1E0000000000000000000C = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 92F473CA3080A1A100CFFC41;
+					};
+					92F473CA3080A1A100CFFC41 = {
+						CreatedOnToolsVersion = 26.1.1;
 					};
 				};
 			};
@@ -266,22 +266,22 @@
 		7A1E00000000000000000012 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 88Q5WAW34B;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraTests;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kira.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kira";
 			};
 			name = Debug;
@@ -289,22 +289,22 @@
 		7A1E00000000000000000013 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 88Q5WAW34B;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraTests;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kira.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kira";
 			};
 			name = Release;
@@ -318,6 +318,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -325,7 +326,6 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraUITests;
 				TEST_TARGET_NAME = Kira;
 			};
 			name = Debug;
@@ -339,6 +339,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -346,7 +347,6 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraUITests;
 				TEST_TARGET_NAME = Kira;
 			};
 			name = Release;

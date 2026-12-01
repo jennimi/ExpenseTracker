@@ -200,7 +200,7 @@ struct PlanView: View {
                         }
                     }
                     .padding()
-                    .background(.white)
+                    .background(.cardBackground)
                     .cornerRadius(12)
                 }
                 .padding()
@@ -269,6 +269,7 @@ struct ExpenseCard: View {
                     .fontWeight(.bold)
                 Text(date)
                     .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -309,7 +310,7 @@ struct CategoryCard: View {
                     Text(Money.rupiah(remaining))
                         .font(.title2)
                         .fontWeight(.bold)
-                        .foregroundColor(remaining < 0 ? .red : .black)
+                        .foregroundColor(remaining < 0 ? .red : .primary)
                         .accessibilityIdentifier("\(title.lowercased())Remaining")
                 }
 
@@ -330,7 +331,7 @@ struct CategoryCard: View {
         }
         .padding()
         .foregroundColor(color)
-        .background(.white)
+        .background(.cardBackground)
         .cornerRadius(12)
     }
 }
@@ -362,13 +363,13 @@ struct SavedInsteadCard: View {
                 Text(Money.rupiah(amount))
                     .font(.title2)
                     .fontWeight(.bold)
-                    .foregroundColor(.black)
+                    .foregroundColor(.primary)
                     .accessibilityIdentifier("savedThisMonth")
             }
         }
         .padding()
         .foregroundColor(color)
-        .background(.white)
+        .background(.cardBackground)
         .cornerRadius(12)
     }
 }
@@ -378,7 +379,7 @@ struct ProgressBar: View {
     let total: Double
     var height: CGFloat = 10
     var foregroundColor: Color = .blue
-    var backgroundColor: Color = .black
+    var backgroundColor: Color = .gray.opacity(0.2)
     
     // Clamps the progress ratio between 0.0 and 1.0 to prevent overflow
     private var progressRatio: CGFloat {

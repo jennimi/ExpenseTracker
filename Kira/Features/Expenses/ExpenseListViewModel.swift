@@ -45,12 +45,14 @@ class ExpenseListViewModel {
     private(set) var expenses: [Expense] = []
     private(set) var saved: [SaveInstead] = []
     private(set) var subCategories: [UUID: SubCategory] = [:]
+    private(set) var budget: MonthlyBudget?
     var isLoading = false
     var errorMessage: String?
 
     private let expenseRepo: ExpenseRepository
     private let saveInsteadRepo: SaveInsteadRepository
     private let subCategoryRepo: SubCategoryRepository
+    private let budgetRepo: MonthlyBudgetRepository
 
     init(month: Date, filter: ExpenseFilter, client: SheetsClient = .shared) {
         self.month = Month.start(of: month)
@@ -58,6 +60,7 @@ class ExpenseListViewModel {
         expenseRepo = ExpenseRepository(client: client)
         saveInsteadRepo = SaveInsteadRepository(client: client)
         subCategoryRepo = SubCategoryRepository(client: client)
+        budgetRepo = MonthlyBudgetRepository(client: client)
     }
 
     /// Newest first, for the month and filter.
@@ -89,6 +92,42 @@ class ExpenseListViewModel {
         entries.reduce(0) { $0 + $1.amount }
     }
 
+    /// The budget this filter is measured against; nil for Saved Instead (saving has no target) or no budget.
+    var limit: Int? {
+        guard let budget else { return nil }
+        switch filter {
+        case .needs: return budget.needs_amount
+        case .wants: return budget.wants_amount
+        case .all: return budget.total_amount
+        case .savedInstead: return nil
+        }
+    }
+
+    var remaining: Int? {
+        limit.map { $0 - total }
+    }
+
+    /// Per subcategory, biggest first. Each share is out of the limit when there is one
+    /// (so what's left over is its own slice), otherwise out of what was spent.
+    var shares: [CategoryShare] {
+        let grouped = Dictionary(grouping: entries, by: \.subcategoryID)
+        let denominator = Double(max(limit ?? 0, total))
+        guard denominator > 0 else { return [] }
+        return grouped.map { id, items in
+            let amount = items.reduce(0) { $0 + $1.amount }
+            let sub = subCategories[id]
+            return CategoryShare(
+                id: id,
+                name: sub?.name ?? "Uncategorised",
+                icon: sub?.icon ?? "square.grid.2x2.fill",
+                kind: sub?.kind,
+                amount: amount,
+                share: Double(amount) / denominator
+            )
+        }
+        .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) }
+    }
+
     func subCategory(for entry: Entry) -> SubCategory? {
         subCategories[entry.subcategoryID]
     }
@@ -101,9 +140,12 @@ class ExpenseListViewModel {
             async let expensesTask = expenseRepo.getAllExpenses()
             async let savedTask = saveInsteadRepo.getAllSaveInstead()
             async let subCategoriesTask = subCategoryRepo.getAllSubCategory()
+            async let budgetsTask = budgetRepo.getAllMonthlyBudget()
             expenses = try await expensesTask
             saved = try await savedTask
             subCategories = Dictionary(uniqueKeysWithValues: try await subCategoriesTask.map { ($0.id, $0) })
+            let month = month
+            budget = try await budgetsTask.first { Month.isSame($0.month, month) }
         } catch {
             errorMessage = error.localizedDescription
         }

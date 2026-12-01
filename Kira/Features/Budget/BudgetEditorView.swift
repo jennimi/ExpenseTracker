@@ -50,6 +50,7 @@ struct BudgetEditorView: View {
                     }
                 }
             }
+            .keyboardDoneButton()
             .disabled(viewModel.isLoading)
             .navigationTitle(viewModel.existing == nil ? "Set Budget" : "Edit Budget")
             .navigationBarTitleDisplayMode(.inline)

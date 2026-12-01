@@ -39,6 +39,10 @@ final class KiraUITests: XCTestCase {
         let amount = app.textFields["amountField"]
         amount.tap()
         amount.typeText("25000")
+        let done = app.buttons["keyboardDoneButton"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done button above the number pad")
+        done.tap()
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 1), "Keyboard should be dismissed")
         screenshot("2 Add expense")
 
         app.buttons["saveExpenseButton"].tap()
@@ -93,6 +97,8 @@ final class KiraUITests: XCTestCase {
         waitForLabel(app.staticTexts["listTotal"], "Rp 800.000")
         screenshot("5 Expense list")
 
+        // History sits below the pie chart: scroll it clear of the tab bar first.
+        for _ in 0..<3 { app.swipeUp() }
         let movie = item("Movie night")
         XCTAssertTrue(movie.waitForExistence(timeout: 5))
         movie.swipeLeft()

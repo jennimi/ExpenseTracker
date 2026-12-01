@@ -9,20 +9,11 @@ import SwiftUI
 struct InsightsView: View {
     @State private var viewModel = InsightsViewModel()
 
-    private var month: Binding<Date> {
-        Binding(get: { viewModel.month }, set: { viewModel.show($0) })
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading) {
-                        Text("Insights")
-                            .font(.title)
-                            .fontWeight(.bold)
-                        MonthSwitcher(month: month)
-                    }
+                    header
 
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
@@ -30,18 +21,15 @@ struct InsightsView: View {
                             .foregroundStyle(.red)
                     }
 
-                    if viewModel.hasLoaded && viewModel.totalSpent == 0 {
-                        ContentUnavailableView(
-                            "No spending in \(viewModel.month.formatted(.dateTime.month(.wide)))",
-                            systemImage: "chart.pie",
-                            description: Text("Expenses you add will show up here.")
-                        )
-                        .padding(.vertical, 32)
-                    } else {
-                        splitCard
-                        breakdownCard
-                    }
+                    heroCard
 
+                    Text("Category Expenses")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .padding(.bottom, -8)
+
+                    kindCard(.need)
+                    kindCard(.want)
                     savedCard
                 }
                 .padding()
@@ -53,106 +41,164 @@ struct InsightsView: View {
         .onAppear { Task { await viewModel.load() } }
     }
 
-    // MARK: - Needs vs Wants
+    // MARK: - Header
 
-    private var splitCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Spent")
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Insights")
+                .font(.largeTitle)
+                .fontWeight(.bold)
+            Spacer()
+            Menu {
+                ForEach(0..<12, id: \.self) { back in
+                    let month = Month.adding(-back, to: Date())
+                    Button(Month.title(month)) { viewModel.show(month) }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(Month.title(viewModel.month))
+                        .fontWeight(.semibold)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.bold))
+                }
+                .foregroundStyle(.accentPurple)
+            }
+            .accessibilityIdentifier("monthMenu")
+        }
+    }
+
+    // MARK: - Hero
+
+    private var heroCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("In \(viewModel.month.formatted(.dateTime.month(.wide)))...")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+            Text(viewModel.headline)
+                .font(.title2)
+                .fontWeight(.bold)
+                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 20) {
-                Chart {
-                    SectorMark(angle: .value("Needs", viewModel.needsSpent), innerRadius: .ratio(0.62), angularInset: 2)
-                        .foregroundStyle(Color.needs)
-                        .cornerRadius(4)
-                    SectorMark(angle: .value("Wants", viewModel.wantsSpent), innerRadius: .ratio(0.62), angularInset: 2)
-                        .foregroundStyle(Color.wants)
-                        .cornerRadius(4)
-                }
-                .chartBackground { _ in
-                    VStack(spacing: 0) {
-                        Text(Money.rupiah(viewModel.totalSpent))
-                            .font(.caption)
-                            .fontWeight(.bold)
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("insightsTotal")
-                        if let used = viewModel.budgetUsed {
-                            Text("\(Int((used * 100).rounded()))% of budget")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .frame(width: 140, height: 140)
+            HStack(spacing: 0) {
+                heroStat(icon: "arrow.up", title: "Budget",
+                         amount: viewModel.budget?.total_amount ?? 0, id: "insightsBudget")
+                    .padding(.trailing, 12)
+                Divider().frame(height: 36).overlay(.white.opacity(0.6))
+                heroStat(icon: "arrow.down", title: "Spent",
+                         amount: viewModel.totalSpent, id: "insightsTotal")
+                    .padding(.leading, 16)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [.accentPurple, .accentDarkPurple],
+                           startPoint: .top, endPoint: .bottom)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
 
-                VStack(alignment: .leading, spacing: 12) {
-                    legendRow("Needs", amount: viewModel.needsSpent, color: .needs)
-                    legendRow("Wants", amount: viewModel.wantsSpent, color: .wants)
-                }
+    private func heroStat(icon: String, title: String, amount: Int, id: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.headline)
+                .foregroundStyle(.accentPurple)
+                .frame(width: 38, height: 38)
+                .background(.white, in: Circle())
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.caption)
+                Text(Money.rupiah(amount))
+                    .fontWeight(.semibold)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .accessibilityIdentifier(id)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.white)
-        .cornerRadius(12)
     }
 
-    private func legendRow(_ title: String, amount: Int, color: Color) -> some View {
-        let share = viewModel.totalSpent > 0 ? Double(amount) / Double(viewModel.totalSpent) : 0
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 10, height: 10)
-                Text(title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                Text(share.formatted(.percent.precision(.fractionLength(0))))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Text(Money.rupiah(amount))
-                .fontWeight(.bold)
-        }
-        .accessibilityElement(children: .combine)
-    }
+    // MARK: - Needs / Wants
 
-    // MARK: - Per subcategory
+    private func kindCard(_ kind: CategoryKind) -> some View {
+        let color: Color = kind == .need ? .needs : .wants
+        let shares = viewModel.shares(for: kind)
+        let spent = viewModel.spent(kind)
+        let budgeted = viewModel.budgeted(kind)
 
-    private var breakdownCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("By subcategory")
-                .font(.title3)
-                .fontWeight(.bold)
-
-            ForEach(viewModel.breakdown) { item in
-                let color: Color = item.kind == .need ? .needs : .wants
-                let colorLight: Color = item.kind == .need ? .needsLight : .wantsLight
-                HStack(spacing: 12) {
-                    SymbolIcon(name: item.icon, boxSize: 40, glyphSize: 20)
-                        .foregroundStyle(color)
-                        .background(colorLight)
-                        .cornerRadius(10)
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(item.name)
-                                .fontWeight(.semibold)
-                            Spacer()
-                            Text(Money.rupiah(item.amount))
-                                .fontWeight(.bold)
-                        }
-                        ProgressBar(value: item.share, total: 1, height: 6,
-                                    foregroundColor: color, backgroundColor: colorLight)
-                    }
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Label(kind == .need ? "Needs" : "Wants",
+                      systemImage: kind == .need ? "list.bullet.clipboard.fill" : "cart.fill")
+                    .font(.title3)
+                    .fontWeight(.bold)
+                    .foregroundStyle(color)
+                Spacer()
+                if let budgeted {
+                    budgetStatus(spent: spent, budgeted: budgeted)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(item.share.formatted(.percent.precision(.fractionLength(0))))
+            }
+
+            if shares.isEmpty {
+                Text("Nothing spent yet.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+            } else {
+                HStack(spacing: 24) {
+                    Chart(Array(shares.enumerated()), id: \.element.id) { index, share in
+                        SectorMark(angle: .value("Amount", share.amount))
+                            .foregroundStyle(color.opacity(fade(index, of: shares.count)))
+                    }
+                    .frame(width: 130, height: 130)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(Array(shares.enumerated()), id: \.element.id) { index, share in
+                            HStack(spacing: 8) {
+                                Circle()
+                                    .fill(color.opacity(fade(index, of: shares.count)))
+                                    .frame(width: 10, height: 10)
+                                Text("\(share.name) - \(Int((share.share * 100).rounded()))%")
+                                    .font(.footnote)
+                                    .lineLimit(2)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                HStack {
+                    Spacer()
+                    Text(Money.rupiah(spent))
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                    if let budgeted {
+                        Text("/ \(Money.rupiah(budgeted))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
             }
         }
         .padding()
-        .background(.white)
-        .cornerRadius(12)
+        .background(.cardBackground)
+        .cornerRadius(16)
+    }
+
+    private func fade(_ index: Int, of count: Int) -> Double {
+        count > 1 ? 1 - 0.65 * Double(index) / Double(count - 1) : 1
+    }
+
+    private func budgetStatus(spent: Int, budgeted: Int) -> some View {
+        let over = spent > budgeted
+        return HStack(spacing: 6) {
+            Text(over ? "Over Budget" : "You were on Budget!")
+                .font(.subheadline)
+            Image(systemName: over ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                .font(.title3)
+        }
+        .foregroundStyle(over ? Color.red : Color.green)
     }
 
     // MARK: - Saved instead
@@ -161,21 +207,21 @@ struct InsightsView: View {
         HStack(alignment: .top) {
             Label("Saved Instead", systemImage: "leaf.fill")
                 .font(.title3)
-                .fontWeight(.semibold)
+                .fontWeight(.bold)
                 .foregroundStyle(.savings)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Money.rupiah(viewModel.savedThisMonth))
-                    .font(.title2)
-                    .fontWeight(.bold)
+                    .font(.title3)
+                    .fontWeight(.semibold)
                 Text("\(Money.rupiah(viewModel.savedAllTime)) all time")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .padding()
-        .background(.white)
-        .cornerRadius(12)
+        .background(.cardBackground)
+        .cornerRadius(16)
     }
 }
 

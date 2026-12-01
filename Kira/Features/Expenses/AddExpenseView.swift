@@ -78,6 +78,7 @@ struct AddExpenseView: View {
                     }
                 }
             }
+            .keyboardDoneButton()
             .navigationTitle(viewModel.isEditing ? "Edit Expense" : "Add Expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
