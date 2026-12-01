@@ -8,112 +8,235 @@
 import SwiftUI
 
 struct PlanView: View {
-    @State private var repository = ProfileRepository()
-    
-    let testProfile = Profile(
-      user_id: "test-user-id",
-      display_name: "Test User",
-      timezone: "Asia/Jakarta"
-    )
+    @State private var viewModel = PlanViewModel()
+    @State private var showAddExpense = false
+    @State private var showBudgetEditor = false
+    @State private var editingEntry: Entry?
 
-    var body: some View {
-        VStack(alignment: .leading) {
-            HStack() {
-                VStack(alignment: .leading) {
-                    Text("Budget Plan")
-                        .font(.title)
-                        .fontWeight(.bold)
-                    Text("April 2025") // To show actual Month/Year
-                }
-                Spacer()
-                Image(systemName: "person.circle")
-                    .font(.system(size: 40))
-            }
-            
-            Spacer()
-            
-            VStack(){
-                HStack {
-                    Text("Your Balance")
-                        .font(.callout)
-                    Spacer()
-                    Image(systemName: "pencil")
-                }
-                HStack(alignment: .lastTextBaseline) {
-                    Text("Rp 1.270.000") // To show actual remaining balance
-                        .font(.title)
-                        .fontWeight(.bold)
-                    Text("/")
-                    Text("5.800.000") // To show actual monthly budget
-                    Spacer()
-                }
-                .fontWeight(.semibold)
-                HStack {
-                    Spacer()
-                    Image(systemName: "plus.circle")
-                    Text("Add Expense")
-                        .font(.callout)
-                    Spacer()
-                }
-                .padding(.vertical, 12)
-                .background(.accentDarkPurple)
-                .cornerRadius(12)
-                
-                Button("Add Profile") {
-                  Task {
-                    try await repository.insertProfile(testProfile)
-                  }
-                }
-
-            }
-            .padding()
-            .foregroundStyle(.white)
-            .background(.accentPurple)
-            .cornerRadius(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(.accentDarkPurple, lineWidth: 1)
-            )
-            
-            Spacer()
-            
-            Text("Category")
-                .font(.title2)
-                .fontWeight(.bold)
-            
-            VStack(spacing: 12){
-                CategoryCard(icon: "list.bullet.clipboard.fill", title: "Needs", remaining: 410, budget: 2900, color: .needs, colorLight: .needsLight)
-                CategoryCard(icon: "cart.fill", title: "Wants", remaining: 556.8, budget: 2900, color: .wants, colorLight: .wantsLight)
-            }
-            
-            Spacer()
-            
-            HStack() {
-                Text("Recent Expenses")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                Spacer()
-                Text("Show all")
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12))
-            }
-            
-            VStack() {
-                ExpenseCard(icon: "ticket.fill", title: "Extra iCloud Storage", subCategory: "Sports", amount: 45.210, date: "22 April 2025", color: .wants, colorLight: .wantsLight)
-                
-                Divider()
-                
-                ExpenseCard(icon: "bubbles.and.sparkles.fill", title: "Basic Toiletries", subCategory: "Personal Care", amount: 50, date: "22 April 2025", color: .needs, colorLight: .needsLight)
-            }
-            .padding()
-            .background(.white)
-            .cornerRadius(12)
-            
-        }
-        .padding()
-        .background(.backgroundGray)
+    private var month: Binding<Date> {
+        Binding(get: { viewModel.currentMonth }, set: { viewModel.currentMonth = $0 })
     }
 
+    private var isMissingBudget: Bool {
+        viewModel.hasLoaded && viewModel.monthlyBudget == nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading) {
+                    HStack() {
+                        VStack(alignment: .leading) {
+                            Text("Budget Plan")
+                                .font(.title)
+                                .fontWeight(.bold)
+                            MonthSwitcher(month: month)
+                        }
+                        Spacer()
+                        Image(systemName: "person.circle")
+                            .font(.system(size: 40))
+                    }
+
+                    if let errorMessage = viewModel.errorMessage {
+                        Text(errorMessage)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .padding(.top, 4)
+                    }
+
+                    Spacer(minLength: 24)
+
+                    VStack(){
+                        HStack {
+                            Text("Your Balance")
+                                .font(.callout)
+                            Spacer()
+                            Button {
+                                showBudgetEditor = true
+                            } label: {
+                                Image(systemName: "pencil")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Edit budget")
+                            .accessibilityIdentifier("editBudgetButton")
+                        }
+                        if isMissingBudget {
+                            HStack {
+                                Text("No budget for \(viewModel.currentMonth.formatted(.dateTime.month(.wide))) yet.")
+                                    .font(.callout)
+                                Spacer()
+                                Button("Set Budget") { showBudgetEditor = true }
+                                    .font(.callout.weight(.semibold))
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(.accentDarkPurple)
+                            }
+                            .padding(.vertical, 6)
+                        } else {
+                            HStack(alignment: .lastTextBaseline) {
+                                Text(Money.rupiah(viewModel.totalRemaining))
+                                    .font(.title)
+                                    .fontWeight(.bold)
+                                    .accessibilityIdentifier("balanceRemaining")
+                                Text("/")
+                                Text(Money.rupiah(viewModel.monthlyBudget?.total_amount ?? 0))
+                                    .accessibilityIdentifier("balanceTotal")
+                                Spacer()
+                            }
+                            .fontWeight(.semibold)
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
+                        }
+                        Button {
+                            showAddExpense = true
+                        } label: {
+                            HStack {
+                                Spacer()
+                                Image(systemName: "plus.circle")
+                                Text("Add Expense")
+                                    .font(.callout)
+                                Spacer()
+                            }
+                            .padding(.vertical, 12)
+                            .background(.accentDarkPurple)
+                            .cornerRadius(12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)   // keeps the white text instead of the default button tint
+                        .accessibilityIdentifier("addExpenseButton")
+                    }
+                    .padding()
+                    .foregroundStyle(.white)
+                    .background(.accentPurple)
+                    .cornerRadius(12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(.accentDarkPurple, lineWidth: 1)
+                    )
+                
+                    Spacer(minLength: 24)
+                
+                    Text("Category")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                
+                    VStack(spacing: 12){
+                        NavigationLink(value: ExpenseFilter.needs) {
+                            CategoryCard(
+                                icon: "list.bullet.clipboard.fill",
+                                title: "Needs",
+                                remaining: viewModel.needsRemaining,
+                                budget: Double(viewModel.monthlyBudget?.needs_amount ?? 0),
+                                color: .needs,
+                                colorLight: .needsLight
+                            )
+                        }
+                        .accessibilityIdentifier("needsCard")
+                        NavigationLink(value: ExpenseFilter.wants) {
+                            CategoryCard(
+                                icon: "cart.fill",
+                                title: "Wants",
+                                remaining: viewModel.wantsRemaining,
+                                budget: Double(viewModel.monthlyBudget?.wants_amount ?? 0),
+                                color: .wants,
+                                colorLight: .wantsLight
+                            )
+                        }
+                        .accessibilityIdentifier("wantsCard")
+                        NavigationLink(value: ExpenseFilter.savedInstead) {
+                            SavedInsteadCard(amount: viewModel.savedThisMonth)
+                        }
+                        .accessibilityIdentifier("savedInsteadCard")
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer(minLength: 24)
+
+                    HStack() {
+                        Text("Recent Expenses")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                        Spacer()
+                        NavigationLink(value: ExpenseFilter.all) {
+                            HStack {
+                                Text("Show all")
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12))
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("showAllButton")
+                    }
+                
+                    VStack() {
+                        if viewModel.recentExpenses.isEmpty {
+                            Text("No expenses yet. Tap Add Expense to log your first one.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                        }
+                        ForEach(viewModel.recentExpenses, id: \.id) { expense in
+                            let subCategory = viewModel.subCategories[expense.subcategory_id]
+                            let isNeed = subCategory?.kind == .need
+                            Button {
+                                editingEntry = .expense(expense)
+                            } label: {
+                                ExpenseCard(
+                                    icon: subCategory?.icon ?? "square.grid.2x2.fill",
+                                    title: expense.title,
+                                    subCategory: subCategory?.name ?? "Uncategorised",
+                                    amount: Double(expense.amount),
+                                    date: expense.date.formatted(date: .abbreviated, time: .omitted),
+                                    color: isNeed ? .needs : .wants,
+                                    colorLight: isNeed ? .needsLight : .wantsLight
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            if expense.id != viewModel.recentExpenses.last?.id {
+                                Divider()
+                            }
+                        }
+                    }
+                    .padding()
+                    .background(.white)
+                    .cornerRadius(12)
+                }
+                .padding()
+            }
+            .background(.backgroundGray)
+            .refreshable { await viewModel.loadData() }
+            .navigationDestination(for: ExpenseFilter.self) { filter in
+                ExpenseListView(
+                    month: viewModel.currentMonth,
+                    filter: filter,
+                    onChanged: { await viewModel.loadData() }
+                )
+            }
+        }
+        .task(id: viewModel.currentMonth) {
+            await viewModel.loadData()
+        }
+        .sheet(isPresented: $showAddExpense) {
+            AddExpenseView(defaultDate: defaultEntryDate, onSaved: { await viewModel.loadData() })
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(item: $editingEntry) { entry in
+            AddExpenseView(editing: entry, onSaved: { await viewModel.loadData() })
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showBudgetEditor) {
+            BudgetEditorView(month: viewModel.currentMonth, onSaved: { await viewModel.loadData() })
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    /// Today when looking at this month; otherwise the 1st of the month on screen,
+    /// so an expense added while browsing October lands in October.
+    private var defaultEntryDate: Date {
+        Month.isSame(viewModel.currentMonth, Date()) ? Date() : viewModel.currentMonth
+    }
 }
 
 struct ExpenseCard: View {
@@ -127,11 +250,8 @@ struct ExpenseCard: View {
     
     var body: some View {
         HStack() {
-            Image(systemName: icon)
-                .font(.system(size: 20))
+            SymbolIcon(name: icon, boxSize: 44, glyphSize: 22)
                 .foregroundStyle(color)
-                .padding(10)
-                .frame(width: 44, height: 44)
                 .background(colorLight)
                 .cornerRadius(12)
             
@@ -145,7 +265,7 @@ struct ExpenseCard: View {
             Spacer()
             
             VStack(alignment: .trailing) {
-                Text("Rp \(amount.formatted(.number.locale(Locale(identifier: "id_ID")).precision(.fractionLength(3))))")
+                Text(Money.rupiah(amount))
                     .fontWeight(.bold)
                 Text(date)
                     .font(.caption)
@@ -183,28 +303,67 @@ struct CategoryCard: View {
                 Spacer()
                 
                 VStack(alignment: .trailing){
-                    Text("Remaining")
+                    Text(remaining < 0 ? "Over budget" : "Remaining")
                         .font(.caption)
                         .foregroundColor(.gray)
-                    Text("Rp \(remaining.formatted(.number.locale(Locale(identifier: "id_ID")).precision(.fractionLength(3))))") // To show actual remaining balance
+                    Text(Money.rupiah(remaining))
                         .font(.title2)
                         .fontWeight(.bold)
-                        .foregroundColor(.black)
+                        .foregroundColor(remaining < 0 ? .red : .black)
+                        .accessibilityIdentifier("\(title.lowercased())Remaining")
                 }
 
             }
             ProgressBar(
                 value: used,
                 total: budget,
-                foregroundColor: color,
+                foregroundColor: remaining < 0 ? .red : color,
                 backgroundColor: colorLight
             )
             
             HStack {
                 Spacer()
-                Text("out of Rp \(budget)")
+                Text("out of \(Money.rupiah(budget))")
                     .font(.caption)
                     .foregroundColor(.gray)
+            }
+        }
+        .padding()
+        .foregroundColor(color)
+        .background(.white)
+        .cornerRadius(12)
+    }
+}
+
+/// Same card style as Needs/Wants, without a progress bar: saving has no target.
+struct SavedInsteadCard: View {
+    let amount: Double
+    var color: Color = .savings
+
+    var body: some View {
+        HStack(alignment: .top) {
+            HStack() {
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 18))
+                Text("Saved Instead")
+                    .font(.title3)
+                    .fontWeight(.semibold)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12))
+                    .foregroundColor(.gray)
+            }
+
+            Spacer()
+
+            VStack(alignment: .trailing) {
+                Text("This month")
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                Text(Money.rupiah(amount))
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(.black)
+                    .accessibilityIdentifier("savedThisMonth")
             }
         }
         .padding()
@@ -234,10 +393,13 @@ struct ProgressBar: View {
                 Capsule()
                     .fill(backgroundColor)
                 
-                // Active Progress
-                Capsule()
-                    .fill(foregroundColor)
-                    .frame(width: geometry.size.width * progressRatio)
+                // Active Progress. A capsule narrower than it is tall loses its rounded ends,
+                // so any progress above zero is drawn at least as a full circle.
+                if progressRatio > 0 {
+                    Capsule()
+                        .fill(foregroundColor)
+                        .frame(width: max(geometry.size.width * progressRatio, height))
+                }
             }
         }
         .frame(height: height)
@@ -246,5 +408,5 @@ struct ProgressBar: View {
 }
 
 #Preview {
-    PlanView()
+    DemoPreview { PlanView() }
 }
