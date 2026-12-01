@@ -1,5 +1,7 @@
 # Secrets & Environment
-Kira/Core/SupabaseClient.swift
+Kira/Core/SheetsConfig.swift
+Kira/service-account.json
+*service-account*.json
 .env
 .env.local
 
@@ -17,10 +19,3 @@ Build/
 
 # Local project files
 /support files
-supabase/.temp/
-supabase/.temp/
-.DS_Store
-*.xcuserstate
-xcuserdata/
-DerivedData/
-.swiftpm/
