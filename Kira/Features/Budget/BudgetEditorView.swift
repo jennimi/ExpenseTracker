@@ -22,7 +22,9 @@ struct BudgetEditorView: View {
             Form {
                 Section {
                     amountRow("Needs", icon: "list.bullet.clipboard.fill", color: .needs, value: $viewModel.needs, id: "needsBudgetField")
+                        .loadingPlaceholder(viewModel.isLoading)
                     amountRow("Wants", icon: "cart.fill", color: .wants, value: $viewModel.wants, id: "wantsBudgetField")
+                        .loadingPlaceholder(viewModel.isLoading)
                 } header: {
                     Text(Month.title(viewModel.month))
                 } footer: {

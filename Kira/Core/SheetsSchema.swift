@@ -29,7 +29,20 @@ extension SheetsClient {
     /// Creates any missing tabs with headers and adds new columns to existing ones.
     /// Newly created tabs get starter data; existing rows are never touched,
     /// so deleting a seed row on purpose sticks.
+    /// Offline, it's fine as long as it has succeeded once before on this phone.
     func bootstrap() async throws {
+        guard let store else { return try await bootstrapSheet() }
+        do {
+            try await bootstrapSheet()
+            store.markOnline()
+            store.markBootstrapped()
+        } catch where error.isOffline {
+            store.markOffline()
+            guard store.isBootstrapped else { throw SheetsError.offline }
+        }
+    }
+
+    private func bootstrapSheet() async throws {
         let meta = try await request(
             "GET", "",
             query: [URLQueryItem(name: "fields", value: "sheets.properties.title")]

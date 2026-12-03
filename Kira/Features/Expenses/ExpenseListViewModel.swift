@@ -47,7 +47,10 @@ class ExpenseListViewModel {
     private(set) var subCategories: [UUID: SubCategory] = [:]
     private(set) var budget: MonthlyBudget?
     var isLoading = false
+    private(set) var hasLoaded = false
     var errorMessage: String?
+    /// Narrows the history by title, note or subcategory. Totals and the chart ignore it.
+    var searchText = ""
 
     private let expenseRepo: ExpenseRepository
     private let saveInsteadRepo: SaveInsteadRepository
@@ -80,9 +83,19 @@ class ExpenseListViewModel {
             .map(Entry.expense)
     }
 
+    /// `entries` narrowed by the search text.
+    var searchResults: [Entry] {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return entries }
+        return entries.filter { entry in
+            [entry.title, entry.note ?? "", subCategory(for: entry)?.name ?? ""]
+                .contains { $0.localizedCaseInsensitiveContains(query) }
+        }
+    }
+
     var days: [EntryDay] {
         let calendar = Calendar.current
-        let grouped = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.date) }
+        let grouped = Dictionary(grouping: searchResults) { calendar.startOfDay(for: $0.date) }
         return grouped
             .map { EntryDay(day: $0.key, entries: $0.value) }
             .sorted { $0.day > $1.day }
@@ -146,6 +159,7 @@ class ExpenseListViewModel {
             subCategories = Dictionary(uniqueKeysWithValues: try await subCategoriesTask.map { ($0.id, $0) })
             let month = month
             budget = try await budgetsTask.first { Month.isSame($0.month, month) }
+            hasLoaded = true
         } catch {
             errorMessage = error.localizedDescription
         }

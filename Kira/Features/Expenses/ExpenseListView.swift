@@ -23,6 +23,7 @@ struct ExpenseListView: View {
     }
 
     private var filter: ExpenseFilter { viewModel.filter }
+    private var showsPlaceholder: Bool { viewModel.isLoading && !viewModel.hasLoaded }
 
     private var tint: Color {
         switch filter {
@@ -44,6 +45,10 @@ struct ExpenseListView: View {
 
     var body: some View {
         List {
+            SyncStatusBanner()
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
                     .font(.footnote)
@@ -51,15 +56,17 @@ struct ExpenseListView: View {
                     .listRowBackground(Color.clear)
             }
 
-            Section { summaryCard }
+            Section { summaryCard.loadingPlaceholder(showsPlaceholder) }
 
             if !viewModel.shares.isEmpty {
                 Section { statisticsCard } header: { sectionTitle("Statistics") }
             }
 
             Section {
-                if viewModel.entries.isEmpty && !viewModel.isLoading {
-                    Text(emptyText)
+                if showsPlaceholder {
+                    ForEach(0..<4, id: \.self) { _ in PlaceholderExpenseCard() }
+                } else if viewModel.searchResults.isEmpty && !viewModel.isLoading {
+                    Text(viewModel.entries.isEmpty ? emptyText : "No matches for \"\(viewModel.searchText)\".")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -88,10 +95,12 @@ struct ExpenseListView: View {
         .listSectionSpacing(.compact)
         .scrollContentBackground(.hidden)
         .background(.backgroundGray)
+        .searchable(text: $viewModel.searchText, prompt: "Search title, note or subcategory")
         .navigationTitle(filter.navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+        .reloadOnSync { await viewModel.load() }
         .sheet(item: $editingEntry) { entry in
             AddExpenseView(editing: entry) { await changed() }
                 .presentationDragIndicator(.visible)
@@ -238,7 +247,8 @@ struct ExpenseListView: View {
                 amount: Double(entry.amount),
                 date: entry.date.formatted(date: .long, time: .omitted),
                 color: colors.0,
-                colorLight: colors.1
+                colorLight: colors.1,
+                pendingID: entry.id
             )
             .contentShape(Rectangle())
         }

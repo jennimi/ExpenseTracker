@@ -25,14 +25,6 @@ enum GeminiError: LocalizedError {
     }
 }
 
-struct ChatMessage: Identifiable, Equatable {
-    enum Role: String { case user, model }
-
-    let id = UUID()
-    let role: Role
-    let text: String
-}
-
 struct GeminiClient {
     /// The client the app uses. Demo mode and tests swap in a stubbed one.
     static var shared = GeminiClient()

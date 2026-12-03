@@ -22,7 +22,20 @@ class PlanViewModel {
     var isLoading: Bool = false
     /// False until the first load finishes, so "no budget" isn't shown while loading.
     var hasLoaded: Bool = false
+    /// The month the numbers on screen belong to.
+    private(set) var loadedMonth: Date?
     var errorMessage: String?
+
+    /// The numbers on screen are for `currentMonth`.
+    var hasLoadedCurrentMonth: Bool {
+        loadedMonth.map { Month.isSame($0, currentMonth) } ?? false
+    }
+
+    /// First load, or a different month is loading: show placeholders rather than old or zero numbers.
+    /// A pull-to-refresh of the same month keeps the numbers.
+    var showsPlaceholder: Bool {
+        isLoading && !hasLoadedCurrentMonth
+    }
 
     var totalRemaining: Double {
         Double(monthlyBudget?.total_amount ?? 0) - totalSpent
@@ -80,6 +93,7 @@ class PlanViewModel {
             needsRemaining = Double(budget?.needs_amount ?? 0) - needsSpent
             wantsRemaining = Double(budget?.wants_amount ?? 0) - wantsSpent
             hasLoaded = true
+            loadedMonth = month
         } catch {
             errorMessage = error.localizedDescription
             print("Error loading plan data: \(error)")

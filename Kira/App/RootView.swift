@@ -5,6 +5,7 @@
 //  Shows setup help if config is missing, prepares the sheet on first run, then the app.
 //
 
+import Foundation
 import SwiftUI
 
 struct RootView: View {
@@ -22,21 +23,23 @@ struct RootView: View {
         } else if isReady {
             MainTabView()
         } else {
-            VStack(spacing: 16) {
+            ZStack {
                 if let errorMessage {
-                    Text(errorMessage)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.red)
-                    Button("Retry") {
-                        self.errorMessage = nil
-                        attempt += 1
+                    VStack(spacing: 16) {
+                        Text(errorMessage)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.red)
+                        Button("Retry") {
+                            self.errorMessage = nil
+                            attempt += 1
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .padding(32)
                 } else {
-                    ProgressView("Preparing your sheet…")
+                    KiraLoadingView(message: "Preparing your sheet…")
                 }
             }
-            .padding(32)
             .task(id: attempt) { await prepareSheet() }
         }
     }
@@ -46,6 +49,7 @@ struct RootView: View {
             #if DEBUG
             if DemoMode.isOn {
                 try await DemoMode.seedSampleData()
+                await DemoMode.applyLaunchOptions()
                 isReady = true
                 return
             }

@@ -2,7 +2,7 @@
 //  ChatView.swift
 //  Kira
 //
-//  Ask Kira about your month. Answers come from Gemini, using this month's numbers.
+//  Talk money with Kira. It runs on the phone and sees this month's numbers.
 //
 
 import SwiftUI
@@ -10,30 +10,44 @@ import SwiftUI
 struct ChatView: View {
     @State private var viewModel = ChatViewModel()
     @FocusState private var inputFocused: Bool
+    @State private var showingMemory = false
 
     private let suggestions = [
         "How am I doing this month?",
         "Where did most of my money go?",
-        "Can I afford a Rp 300.000 dinner?"
+        "I want to buy something. Talk me through it."
     ]
 
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.isConfigured {
+                switch viewModel.availability {
+                case .ready:
                     conversation
-                } else {
-                    ContentUnavailableView(
-                        "Chat not configured",
-                        systemImage: "key",
-                        description: Text("Set the API key in Core/GeminiConfig.swift.")
-                    )
+                case nil:
+                    ProgressView()
+                case .needsDownload:
+                    setup(downloading: false, fraction: nil)
+                case .downloading(let fraction):
+                    setup(downloading: true, fraction: fraction)
+                case .unavailable(let reason):
+                    ContentUnavailableView("Kira can't chat here", systemImage: "iphone.slash", description: Text(reason))
                 }
             }
+            .task { await viewModel.checkAvailability() }
             .background(.backgroundGray)
             .navigationTitle("Chat")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showingMemory) { MemorySheet(memory: $viewModel.memory) }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Memory", systemImage: "brain") {
+                        // It can also be edited from Profile.
+                        viewModel.memory = KiraMemory.notes
+                        showingMemory = true
+                    }
+                        .accessibilityIdentifier("chatMemoryButton")
+                }
                 if !viewModel.messages.isEmpty {
                     ToolbarItem(placement: .primaryAction) {
                         Button("New chat", systemImage: "square.and.pencil") { viewModel.clear() }
@@ -41,6 +55,34 @@ struct ChatView: View {
                 }
             }
         }
+    }
+
+    /// First run: Kira's model has to be downloaded once.
+    private func setup(downloading: Bool, fraction: Double?) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "arrow.down.circle")
+                .font(.system(size: 44))
+                .foregroundStyle(.accentPurple)
+            Text("Get Kira's brain").font(.title2).fontWeight(.bold)
+            Text("Kira thinks right on your phone, so nothing about your money leaves it. That needs a one-time download of about 1 GB. Wi-Fi is best.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            if downloading {
+                ProgressView(value: fraction)
+                    .tint(.accentPurple)
+                    .accessibilityIdentifier("downloadProgress")
+                if let fraction { Text("\(Int(fraction * 100))%").font(.footnote).foregroundStyle(.secondary) }
+            } else {
+                Button("Download") { Task { await viewModel.downloadModel() } }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.accentPurple)
+                    .accessibilityIdentifier("downloadModel")
+            }
+            if let error = viewModel.errorMessage {
+                Text(error).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+            }
+        }
+        .padding(32)
     }
 
     private var conversation: some View {
@@ -52,7 +94,13 @@ struct ChatView: View {
                             welcome
                         }
                         ForEach(viewModel.messages) { message in
-                            bubble(message).id(message.id)
+                            VStack(alignment: .leading, spacing: 8) {
+                                bubble(message)
+                                if let proposal = message.proposal {
+                                    ProposalCard(proposal: proposal, messageID: message.id, viewModel: viewModel)
+                                }
+                            }
+                            .id(message.id)
                         }
                         if viewModel.isSending {
                             ProgressView().padding(.leading, 8).id("typing")
@@ -84,7 +132,7 @@ struct ChatView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Hi, I'm Kira")
                 .font(.title2).fontWeight(.bold)
-            Text("Ask me about your budget and spending. I can see this month's numbers.")
+            Text("Ask about your budget, or tell me what you're thinking of buying and we'll talk it through.")
                 .foregroundStyle(.secondary)
             ForEach(suggestions, id: \.self) { suggestion in
                 Button(suggestion) {
@@ -149,6 +197,31 @@ struct ChatView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+}
+
+/// The few things Kira should remember between chats.
+struct MemorySheet: View {
+    @Binding var memory: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextEditor(text: $memory)
+                        .frame(minHeight: 160)
+                        .accessibilityIdentifier("memoryEditor")
+                } footer: {
+                    Text("Things you want Kira to keep in mind, like a savings goal or a rule you set yourself. Kira doesn't keep past chats, only these notes (\(memory.count)/\(KiraMemory.limit)).")
+                }
+            }
+            .navigationTitle("Memory")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+            .onChange(of: memory) { if memory.count > KiraMemory.limit { memory = String(memory.prefix(KiraMemory.limit)) } }
+        }
+        .presentationDetents([.medium])
     }
 }
 

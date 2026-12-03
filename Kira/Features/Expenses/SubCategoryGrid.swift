@@ -3,6 +3,7 @@
 //  Kira
 //
 //  Tap-to-pick grid of subcategories (icon + name), with a "New" tile at the end.
+//  Long-press a tile to edit it.
 //
 
 import SwiftUI
@@ -12,6 +13,8 @@ struct SubCategoryGrid: View {
     @Binding var selection: UUID?
     var tint: Color = .accentPurple
     let onAddNew: () -> Void
+    /// When set, long-pressing a tile offers "Edit".
+    var onEdit: ((SubCategory) -> Void)?
 
     private let columns = [GridItem(.adaptive(minimum: 72), spacing: 12)]
 
@@ -24,6 +27,11 @@ struct SubCategoryGrid: View {
                     isSelected: selection == subCategory.id
                 ) {
                     selection = subCategory.id
+                }
+                .contextMenu {
+                    if let onEdit {
+                        Button("Edit \(subCategory.name)", systemImage: "pencil") { onEdit(subCategory) }
+                    }
                 }
             }
 

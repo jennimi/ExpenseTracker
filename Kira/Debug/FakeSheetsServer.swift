@@ -24,23 +24,31 @@ nonisolated final class FakeSheetsServer: @unchecked Sendable {
     private var nextSheetID = 100
     private var queuedFailures: [(status: Int, message: String)] = []
     private var requests: [String] = []
+    private var offline = false
 
     init(spreadsheetID: String = "fake-\(UUID().uuidString)") {
         self.spreadsheetID = spreadsheetID
         FakeSheetsURLProtocol.register(self)
     }
 
-    /// A client whose requests all go to this server.
+    /// A client whose requests all go to this server. `store` adds offline support.
     @MainActor
-    func makeClient() -> SheetsClient {
+    func makeClient(store: OfflineStore? = nil) -> SheetsClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeSheetsURLProtocol.self]
         return SheetsClient(
             spreadsheetID: spreadsheetID,
             isConfigured: true,
             session: URLSession(configuration: configuration),
-            accessToken: { "fake-token" }
+            accessToken: { "fake-token" },
+            store: store
         )
+    }
+
+    /// While true, every request fails the way it does with no internet connection.
+    var isOffline: Bool {
+        get { lock.withLock { offline } }
+        set { lock.withLock { offline = newValue } }
     }
 
     // MARK: - Inspection and setup for tests
@@ -274,6 +282,11 @@ nonisolated final class FakeSheetsURLProtocol: URLProtocol {
 
     override func startLoading() {
         guard let url = request.url else { return }
+
+        if let server = Self.server(for: url), server.isOffline {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
 
         let status: Int
         let json: [String: Any]

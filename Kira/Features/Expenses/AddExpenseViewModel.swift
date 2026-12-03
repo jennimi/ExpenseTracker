@@ -21,6 +21,8 @@ class AddExpenseViewModel {
     private var allSubcategories: [SubCategory] = []
 
     var isSaving: Bool = false
+    /// True until the subcategories arrive; the grid shows placeholder tiles meanwhile.
+    var isLoadingSubcategories: Bool = true
     var showError: Bool = false
     var errorMessage: String = ""
 
@@ -61,6 +63,8 @@ class AddExpenseViewModel {
 
     /// Fetched once; switching Needs/Wants filters this list locally.
     func loadSubcategories() async {
+        isLoadingSubcategories = true
+        defer { isLoadingSubcategories = false }
         do {
             allSubcategories = try await subcategoryRepo.getAllSubCategory()
             // When editing, show the Needs/Wants side the entry belongs to.
@@ -86,6 +90,17 @@ class AddExpenseViewModel {
         allSubcategories.sort { $0.name.lowercased() < $1.name.lowercased() }
         selectedCategoryKind = subCategory.kind
         selectedSubcategoryId = subCategory.id
+    }
+
+    /// A subcategory was edited from the grid: show the new name/icon, and follow it
+    /// to Needs or Wants if it moved and is the one selected.
+    func didUpdate(_ subCategory: SubCategory) {
+        guard let index = allSubcategories.firstIndex(where: { $0.id == subCategory.id }) else { return }
+        allSubcategories[index] = subCategory
+        allSubcategories.sort { $0.name.lowercased() < $1.name.lowercased() }
+        if selectedSubcategoryId == subCategory.id {
+            selectedCategoryKind = subCategory.kind
+        }
     }
 
     /// Returns true only when the entry was saved, so the view knows whether to close.

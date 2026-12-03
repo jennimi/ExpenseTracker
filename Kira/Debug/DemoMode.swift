@@ -13,13 +13,25 @@ import SwiftUI
 enum DemoMode {
     static let launchArgument = "-KiraDemo"
     private(set) static var isOn = false
+    /// The demo's sheet, so Profile can pretend the connection dropped.
+    private(set) static var server: FakeSheetsServer?
 
     /// Points the app at a fresh in-memory sheet. Call before any screen loads data.
     static func start() {
-        SheetsClient.shared = FakeSheetsServer(spreadsheetID: "demo-\(UUID().uuidString)").makeClient()
-        // Chat answers come from a stand-in too, so the demo never calls Gemini.
-        GeminiClient.shared = FakeGemini(defaultAnswer: "You're doing fine: about 17% of your budget is used. Groceries is your biggest category.").makeClient()
+        let server = FakeSheetsServer(spreadsheetID: "demo-\(UUID().uuidString)")
+        self.server = server
+        SheetsClient.shared = server.makeClient(store: OfflineStore(fileURL: nil))
+        // Chat answers come from a stand-in too, so the demo doesn't need the downloaded model.
+        ChatEngines.shared = FakeChatEngine(defaultAnswer: "You're doing fine: about 17% of your budget is used. Groceries is your biggest category.")
         isOn = true
+    }
+
+    /// Launched with -KiraOffline (UI tests): the connection "drops" once the sample data
+    /// has loaded once, like a phone that used Kira online before.
+    static func applyLaunchOptions() async {
+        guard ProcessInfo.processInfo.arguments.contains("-KiraOffline") else { return }
+        await PlanViewModel().loadData()
+        server?.isOffline = true
     }
 
     /// Bootstraps the sheet, then adds this month's sample entries and last month's budget.

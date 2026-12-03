@@ -6,6 +6,15 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7A1E00000000000000000C00 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000B00 /* MLXLLM */; };
+		7A1E00000000000000000C01 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000B01 /* MLXLMCommon */; };
+		7A1E00000000000000000C02 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000B02 /* MLXHuggingFace */; };
+		7A1E00000000000000000C03 /* MLXFoundationModels in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000B03 /* MLXFoundationModels */; };
+		7A1E00000000000000000C04 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000B04 /* HuggingFace */; };
+		7A1E00000000000000000C05 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000B05 /* Tokenizers */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		7A1E0000000000000000000D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -66,6 +75,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7A1E00000000000000000C00 /* MLXLLM in Frameworks */,
+				7A1E00000000000000000C01 /* MLXLMCommon in Frameworks */,
+				7A1E00000000000000000C02 /* MLXHuggingFace in Frameworks */,
+				7A1E00000000000000000C03 /* MLXFoundationModels in Frameworks */,
+				7A1E00000000000000000C04 /* HuggingFace in Frameworks */,
+				7A1E00000000000000000C05 /* Tokenizers in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -153,6 +168,14 @@
 				92F473CD3080A1A100CFFC41 /* Kira */,
 			);
 			name = Kira;
+			packageProductDependencies = (
+				7A1E00000000000000000B00 /* MLXLLM */,
+				7A1E00000000000000000B01 /* MLXLMCommon */,
+				7A1E00000000000000000B02 /* MLXHuggingFace */,
+				7A1E00000000000000000B03 /* MLXFoundationModels */,
+				7A1E00000000000000000B04 /* HuggingFace */,
+				7A1E00000000000000000B05 /* Tokenizers */,
+			);
 			productName = Kira;
 			productReference = 92F473CB3080A1A100CFFC41 /* Kira.app */;
 			productType = "com.apple.product-type.application";
@@ -189,6 +212,11 @@
 			);
 			mainGroup = 92F473C23080A1A100CFFC41;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7A1E00000000000000000A00 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
+				7A1E00000000000000000A01 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
+				7A1E00000000000000000A02 /* XCRemoteSwiftPackageReference "swift-transformers" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 92F473CC3080A1A100CFFC41 /* Products */;
 			projectDirPath = "";
@@ -271,7 +299,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 88Q5WAW34B;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -294,7 +322,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 88Q5WAW34B;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -316,7 +344,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 88Q5WAW34B;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -337,7 +365,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 88Q5WAW34B;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Karyna.KiraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -404,7 +432,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -462,7 +490,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -576,6 +604,66 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A1E00000000000000000A00 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 3.33.0;
+			};
+		};
+		7A1E00000000000000000A01 /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-huggingface";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
+		};
+		7A1E00000000000000000A02 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-transformers";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7A1E00000000000000000B00 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000A00 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		7A1E00000000000000000B01 /* MLXLMCommon */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000A00 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLMCommon;
+		};
+		7A1E00000000000000000B02 /* MLXHuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000A00 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXHuggingFace;
+		};
+		7A1E00000000000000000B03 /* MLXFoundationModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000A00 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXFoundationModels;
+		};
+		7A1E00000000000000000B04 /* HuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000A01 /* XCRemoteSwiftPackageReference "swift-huggingface" */;
+			productName = HuggingFace;
+		};
+		7A1E00000000000000000B05 /* Tokenizers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000A02 /* XCRemoteSwiftPackageReference "swift-transformers" */;
+			productName = Tokenizers;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 92F473C33080A1A100CFFC41 /* Project object */;
 }

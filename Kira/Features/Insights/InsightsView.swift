@@ -15,27 +15,33 @@ struct InsightsView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
 
+                    SyncStatusBanner()
+
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
 
-                    heroCard
+                    Group {
+                        heroCard
 
-                    Text("Category Expenses")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .padding(.bottom, -8)
+                        Text("Category Expenses")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .padding(.bottom, -8)
 
-                    kindCard(.need)
-                    kindCard(.want)
-                    savedCard
+                        kindCard(.need)
+                        kindCard(.want)
+                        savedCard
+                    }
+                    .loadingPlaceholder(!viewModel.hasLoaded)
                 }
                 .padding()
             }
             .background(.backgroundGray)
             .refreshable { await viewModel.load() }
+            .reloadOnSync { await viewModel.load() }
         }
         // Reload whenever the tab is shown, so new expenses from Plan appear.
         .onAppear { Task { await viewModel.load() } }

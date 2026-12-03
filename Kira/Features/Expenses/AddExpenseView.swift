@@ -11,6 +11,7 @@ struct AddExpenseView: View {
     @Environment(\.dismiss) var dismiss
     @State private var viewModel: AddExpenseViewModel
     @State private var showNewSubCategory = false
+    @State private var editingSubCategory: SubCategory?
     @State private var confirmDelete = false
 
     /// Called after a successful save or delete so the caller can refresh its data.
@@ -55,12 +56,25 @@ struct AddExpenseView: View {
                     }
                     .pickerStyle(.segmented)
                     
-                    SubCategoryGrid(
-                        subCategories: viewModel.subcategories,
-                        selection: $viewModel.selectedSubcategoryId,
-                        tint: kindTint,
-                        onAddNew: { showNewSubCategory = true }
-                    )
+                    if viewModel.isLoadingSubcategories {
+                        SubCategoryGrid(
+                            subCategories: (0..<5).map { _ in
+                                SubCategory(id: UUID(), kind: viewModel.selectedCategoryKind, name: "Loading", icon: "square.fill")
+                            },
+                            selection: .constant(nil),
+                            tint: .secondary,
+                            onAddNew: {}
+                        )
+                        .loadingPlaceholder(true)
+                    } else {
+                        SubCategoryGrid(
+                            subCategories: viewModel.subcategories,
+                            selection: $viewModel.selectedSubcategoryId,
+                            tint: kindTint,
+                            onAddNew: { showNewSubCategory = true },
+                            onEdit: { editingSubCategory = $0 }
+                        )
+                    }
                 }
                 
                 Section("Additional Info") {
@@ -127,8 +141,15 @@ struct AddExpenseView: View {
             }
             .sheet(isPresented: $showNewSubCategory) {
                 NavigationStack {
-                    NewSubCategoryView(kind: viewModel.selectedCategoryKind) { created in
+                    SubCategoryEditorView(kind: viewModel.selectedCategoryKind) { created in
                         viewModel.didCreate(created)
+                    }
+                }
+            }
+            .sheet(item: $editingSubCategory) { subCategory in
+                NavigationStack {
+                    SubCategoryEditorView(editing: subCategory) { updated in
+                        viewModel.didUpdate(updated)
                     }
                 }
             }

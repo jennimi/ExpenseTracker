@@ -143,6 +143,78 @@ final class KiraUITests: XCTestCase {
         screenshot("7 Chat")
     }
 
+    @MainActor
+    func testProfileNameAndRenamingASubcategory() {
+        app.buttons["profileButton"].tap()
+        let name = app.textFields["profileNameField"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()   // cursor at the end
+        name.clearAndType("Ana Putri")
+        waitForLabel(app.staticTexts["profileName"], "Ana Putri")
+        XCTAssertTrue(app.descendants(matching: .any)["statSavedAllTime"].label.contains("Rp 900.000"))
+        screenshot("8 Profile")
+
+        app.buttons["manageSubCategoriesLink"].tap()
+        let groceries = app.buttons["subCategoryRow-Groceries"]
+        XCTAssertTrue(groceries.waitForExistence(timeout: 10))
+        groceries.tap()
+        let field = app.textFields["subCategoryNameField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.clearAndType("Supermarket")
+        app.buttons["saveSubCategoryButton"].tap()
+        XCTAssertTrue(app.buttons["subCategoryRow-Supermarket"].waitForExistence(timeout: 10))
+        screenshot("9 Subcategories")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()   // back to Profile
+        app.buttons["profileDoneButton"].tap()
+
+        XCTAssertTrue(app.staticTexts["Hi, Ana"].waitForExistence(timeout: 5))
+        XCTAssertTrue(item("Supermarket").waitForExistence(timeout: 10), "Recent expense should show the new name")
+    }
+
+    @MainActor
+    func testAddingAnExpenseOfflineThenSyncing() {
+        // Relaunch so the connection drops once the sample data has loaded.
+        app.terminate()
+        app.launchArguments = ["-KiraDemo", "-KiraOffline"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["balanceRemaining"].waitForExistence(timeout: 15))
+        waitForLabel(app.staticTexts["balanceRemaining"], "Rp 3.840.000")
+        XCTAssertTrue(app.staticTexts["You're offline"].waitForExistence(timeout: 5))
+
+        app.buttons["addExpenseButton"].tap()
+        let title = app.textFields["titleField"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText("Coffee")
+        let amount = app.textFields["amountField"]
+        amount.tap()
+        amount.typeText("25000")
+        app.buttons["keyboardDoneButton"].tap()
+        app.buttons["saveExpenseButton"].tap()
+
+        waitForLabel(app.staticTexts["balanceRemaining"], "Rp 3.815.000")
+        XCTAssertTrue(item("1 change saved on this phone").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["pendingSyncBadge"].waitForExistence(timeout: 5))
+        screenshot("10 Offline")
+
+        app.buttons["profileButton"].tap()
+        let toggle = app.switches["simulateOfflineToggle"]
+        XCTAssertTrue(app.textFields["profileNameField"].waitForExistence(timeout: 5))
+        for _ in 0..<4 where !toggle.exists || !toggle.isHittable { app.swipeUp() }   // it's further down the list
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.switches.firstMatch.tap()   // back online
+        screenshot("11 Profile sync")
+        app.buttons["Sync Now"].tap()
+        XCTAssertTrue(item("Nothing").waitForExistence(timeout: 10), "Queue should be empty after syncing")
+        app.buttons["profileDoneButton"].tap()
+
+        XCTAssertFalse(app.staticTexts["You're offline"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.descendants(matching: .any)["pendingSyncBadge"].exists)
+        waitForLabel(app.staticTexts["balanceRemaining"], "Rp 3.815.000")
+    }
+
     // MARK: - Helpers
 
     /// A row or text whose accessibility label mentions `text` (rows inside buttons merge their texts).

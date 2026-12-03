@@ -12,13 +12,15 @@ struct PlanView: View {
     @State private var showAddExpense = false
     @State private var showBudgetEditor = false
     @State private var editingEntry: Entry?
+    @State private var showProfile = false
+    @AppStorage(UserProfile.nameKey) private var profileName = ""
 
     private var month: Binding<Date> {
         Binding(get: { viewModel.currentMonth }, set: { viewModel.currentMonth = $0 })
     }
 
     private var isMissingBudget: Bool {
-        viewModel.hasLoaded && viewModel.monthlyBudget == nil
+        viewModel.hasLoadedCurrentMonth && viewModel.monthlyBudget == nil
     }
 
     var body: some View {
@@ -27,15 +29,29 @@ struct PlanView: View {
                 VStack(alignment: .leading) {
                     HStack() {
                         VStack(alignment: .leading) {
+                            if let firstName = profileName.split(separator: " ").first {
+                                Text("Hi, \(firstName)")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                             Text("Budget Plan")
                                 .font(.title)
                                 .fontWeight(.bold)
                             MonthSwitcher(month: month)
                         }
                         Spacer()
-                        Image(systemName: "person.circle")
-                            .font(.system(size: 40))
+                        Button {
+                            showProfile = true
+                        } label: {
+                            ProfileAvatar(name: profileName, size: 40)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Profile")
+                        .accessibilityIdentifier("profileButton")
                     }
+
+                    SyncStatusBanner()
+                        .padding(.top, 8)
 
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
@@ -85,6 +101,7 @@ struct PlanView: View {
                             .fontWeight(.semibold)
                             .minimumScaleFactor(0.7)
                             .lineLimit(1)
+                            .loadingPlaceholder(viewModel.showsPlaceholder)
                         }
                         Button {
                             showAddExpense = true
@@ -148,6 +165,7 @@ struct PlanView: View {
                         .accessibilityIdentifier("savedInsteadCard")
                     }
                     .buttonStyle(.plain)
+                    .loadingPlaceholder(viewModel.showsPlaceholder)
 
                     Spacer(minLength: 24)
 
@@ -168,7 +186,11 @@ struct PlanView: View {
                     }
                 
                     VStack() {
-                        if viewModel.recentExpenses.isEmpty {
+                        if viewModel.showsPlaceholder {
+                            PlaceholderExpenseCard()
+                            Divider()
+                            PlaceholderExpenseCard()
+                        } else if viewModel.recentExpenses.isEmpty {
                             Text("No expenses yet. Tap Add Expense to log your first one.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -176,7 +198,7 @@ struct PlanView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                         }
-                        ForEach(viewModel.recentExpenses, id: \.id) { expense in
+                        ForEach(viewModel.showsPlaceholder ? [] : viewModel.recentExpenses, id: \.id) { expense in
                             let subCategory = viewModel.subCategories[expense.subcategory_id]
                             let isNeed = subCategory?.kind == .need
                             Button {
@@ -189,7 +211,8 @@ struct PlanView: View {
                                     amount: Double(expense.amount),
                                     date: expense.date.formatted(date: .abbreviated, time: .omitted),
                                     color: isNeed ? .needs : .wants,
-                                    colorLight: isNeed ? .needsLight : .wantsLight
+                                    colorLight: isNeed ? .needsLight : .wantsLight,
+                                    pendingID: expense.id
                                 )
                                 .contentShape(Rectangle())
                             }
@@ -207,6 +230,9 @@ struct PlanView: View {
             }
             .background(.backgroundGray)
             .refreshable { await viewModel.loadData() }
+            .reloadOnSync { await viewModel.loadData() }
+            .animation(.default, value: SheetsClient.shared.store?.isOffline)
+            .animation(.default, value: SheetsClient.shared.store?.pendingCount)
             .navigationDestination(for: ExpenseFilter.self) { filter in
                 ExpenseListView(
                     month: viewModel.currentMonth,
@@ -225,6 +251,9 @@ struct PlanView: View {
         .sheet(item: $editingEntry) { entry in
             AddExpenseView(editing: entry, onSaved: { await viewModel.loadData() })
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showProfile) {
+            ProfileView(onDismiss: { await viewModel.loadData() })
         }
         .sheet(isPresented: $showBudgetEditor) {
             BudgetEditorView(month: viewModel.currentMonth, onSaved: { await viewModel.loadData() })
@@ -247,6 +276,8 @@ struct ExpenseCard: View {
     let date: String
     var color: Color = .blue
     var colorLight: Color = .white
+    /// Shows a "not synced yet" clock when this entry is still waiting in the outbox.
+    var pendingID: UUID?
     
     var body: some View {
         HStack() {
@@ -256,8 +287,11 @@ struct ExpenseCard: View {
                 .cornerRadius(12)
             
             VStack(alignment: .leading) {
-                Text(title)
-                    .fontWeight(.semibold)
+                HStack(spacing: 4) {
+                    Text(title)
+                        .fontWeight(.semibold)
+                    if let pendingID { PendingSyncBadge(id: pendingID) }
+                }
                 Text(subCategory)
                     .font(.subheadline)
             }
